@@ -18,9 +18,11 @@
       <nav aria-label="メインナビゲーション">
         <a href="#rules">飛行ルール</a>
         <a href="#controls">基本操作</a>
+        <a href="#shooting">撮影のコツ</a>
+        <a href="#drone-video">ドローン映像</a>
         <a href="#checklist">飛行前チェック</a>
       </nav>
-      <a class="button header-button" href="#simulator">操縦を練習する <span aria-hidden="true">↗</span></a>
+      <a class="button header-button" href="#simulator">空の旅へ <span aria-hidden="true">↗</span></a>
     </div>
   </header>
   <main id="main">
@@ -28,15 +30,131 @@
       <img class="hero-photo" src="assets/drone-mountains.jpg" alt="">
       <div class="shell hero-inner">
         <div class="hero-copy">
-          <p class="eyebrow"><span></span> 初心者向けフライトガイド</p>
-          <h1 id="hero-title">はじめての<br><em>ドローン飛行。</em></h1>
-          <p class="hero-description">飛ばす前に知っておきたいルールと、<br class="wide-only">離陸から着陸までの基本操作を学びましょう。</p>
+          <p class="eyebrow"><span></span> SKY ATLAS / ドローン飛行ガイド</p>
+          <h1 id="hero-title">どの空へ、<br><em>飛びますか？</em></h1>
+          <p class="hero-description">北には象の草原。南には氷河。<br class="wide-only">自分で方角を選び、空からしか見えない景色を探そう。</p>
           <div class="hero-actions">
-            <a class="button button-lime" href="#rules">飛行ルールを学ぶ <span aria-hidden="true">↓</span></a>
-            <a class="button button-ghost" href="#simulator"><span aria-hidden="true">▷</span> 3D操縦体験</a>
+            <a class="button button-lime" href="#simulator"><span aria-hidden="true">▷</span> 空の旅を始める</a>
+            <a class="button button-ghost" href="#shooting">撮影のコツを見る <span aria-hidden="true">↓</span></a>
           </div>
         </div>
         <a class="photo-credit" href="https://unsplash.com/photos/WLXcmajG0G0">Photo: Zongnan Bao / Unsplash</a>
+      </div>
+    </section>
+
+    <section class="section journey-section" id="simulator" aria-labelledby="sim-title">
+      <div class="shell">
+        <p class="eyebrow">FLIGHT DECK</p>
+        <h2 id="sim-title">五つの景色へ、自由に飛ぶ</h2>
+        <p class="section-description">W で離陸し、A・D で向きを変え、↑ で前進。地図の方角と地面の色つきの灯りを目印に、好きな場所へ飛びましょう。スマートフォンでは画面のボタンで操作できます。</p>
+        <div class="sim-panel">
+          <div class="sim-toolbar">
+            <div class="flight-location">
+              <span>現在地</span><strong id="zone-label">中央の離陸地点</strong>
+            </div>
+            <div class="camera-actions">
+              <button id="camera-toggle" class="button" type="button" aria-pressed="false" disabled>機首カメラを拡大</button>
+              <button id="capture" class="button" type="button" disabled>写真を保存</button>
+            </div>
+          </div>
+          <div class="sim-viewport" id="viewport" tabindex="0" aria-label="操縦練習画面" aria-describedby="sim-hint">
+            <div class="sim-hud"><span id="render-mode">操縦練習</span><span><b id="heading">北 000°</b> ／ 高度 <b id="altitude">0.0</b> m</span></div>
+            <div class="flight-map" id="flight-map" aria-hidden="true" hidden>
+              <span class="map-origin"></span>
+              <span class="map-pin">N</span><span class="map-pin">E</span><span class="map-pin">SE</span><span class="map-pin">S</span><span class="map-pin">W</span>
+              <span class="map-drone" id="map-drone"></span>
+            </div>
+            <div class="camera-inset" id="camera-inset" hidden><span id="camera-label">機首カメラ</span><i aria-hidden="true"></i></div>
+            <div class="sim-cover" id="sim-cover"><button class="button button-lime" id="start" type="button">練習を始める <span aria-hidden="true">▷</span></button></div>
+          </div>
+          <div class="sim-controls">
+            <div class="key-groups">
+              <fieldset class="key-group">
+                <legend>左スティック</legend>
+                <button data-key="KeyW" type="button"><kbd>W</kbd>上昇</button>
+                <button data-key="KeyS" type="button"><kbd>S</kbd>下降</button>
+                <button data-key="KeyA" type="button"><kbd>A</kbd>左旋回</button>
+                <button data-key="KeyD" type="button"><kbd>D</kbd>右旋回</button>
+              </fieldset>
+              <fieldset class="key-group">
+                <legend>右スティック</legend>
+                <button data-key="ArrowUp" type="button"><kbd>↑</kbd>前進</button>
+                <button data-key="ArrowDown" type="button"><kbd>↓</kbd>後退</button>
+                <button data-key="ArrowLeft" type="button"><kbd>←</kbd>左移動</button>
+                <button data-key="ArrowRight" type="button"><kbd>→</kbd>右移動</button>
+              </fieldset>
+            </div>
+            <label class="gimbal-control">カメラ角度 <input id="gimbal" type="range" min="-75" max="0" value="-5" disabled><output id="gimbal-angle" for="gimbal">−5°</output></label>
+            <button class="button reset" id="reset" type="button" disabled>↺ リセット</button>
+            <p class="sim-hint" id="sim-hint" role="status">「練習を始める」を押し、画面のボタンまたはキーボードで操作してください。</p>
+          </div>
+        </div>
+        <ol class="atlas-legend" aria-label="方角別の行き先">
+          <li><b>N</b><span>北<small>象の草原</small></span></li>
+          <li><b>E</b><span>東<small>タージ・マハル</small></span></li>
+          <li><b>SE</b><span>南東<small>珊瑚礁の海岸</small></span></li>
+          <li><b>S</b><span>南<small>氷河と雪山</small></span></li>
+          <li><b>W</b><span>西<small>東京の夜景</small></span></li>
+        </ol>
+        <p class="journey-note">実在の風景をモチーフにした3Dの仮想空間です。実際の飛行では、場所ごとのルールと安全を確認してください。</p>
+      </div>
+    </section>
+
+    <section class="section shooting-section" id="shooting" aria-labelledby="shooting-title">
+      <div class="shell">
+        <p class="eyebrow">CAMERA FIELD NOTES</p>
+        <h2 id="shooting-title">撮りたい画から、飛び方を考える</h2>
+        <p class="section-description">作例ごとに、機体の動きとカメラの向きを試してみましょう。</p>
+        <section class="drone-video" id="drone-video" aria-labelledby="drone-video-title">
+          <div>
+            <h3 id="drone-video-title">ドローン映像を観る</h3>
+            <a class="text-link" href="https://youtu.be/f8wMcUKh7oc">YouTubeで開く <span aria-hidden="true">↗</span></a>
+          </div>
+          <iframe class="drone-video-player"
+            src="https://www.youtube-nocookie.com/embed/f8wMcUKh7oc"
+            width="640" height="360" title="どろーん（YouTube動画）" loading="lazy"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+        </section>
+        <div class="shot-grid">
+          <article class="shot-card">
+            <div class="shot-art shot-landscape" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="shot-copy">
+              <p class="shot-type">写真</p>
+              <h3>海岸の曲線を一枚に</h3>
+              <p>少し上昇してからホバリング。カメラを斜め下に向け、岸辺が画面の対角線に沿う位置を探します。空を入れるときは水平線を上寄りに置くと、水の色が主役になります。</p>
+              <p class="shot-practice">試す場所　南東の珊瑚礁</p>
+            </div>
+          </article>
+          <article class="shot-card">
+            <div class="shot-art shot-symmetry" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="shot-copy">
+              <p class="shot-type">写真</p>
+              <h3>建物を左右対称に写す</h3>
+              <p>建物の正面を向き、高度を保ったまま左右へ小さく移動。建物と手前の道が画面の中央で一直線に見えたら止まり、上下と左右の余白を整えて撮ります。</p>
+              <p class="shot-practice">試す場所　東のタージ・マハル</p>
+            </div>
+          </article>
+          <article class="shot-card">
+            <div class="shot-art shot-reveal" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="shot-copy">
+              <p class="shot-type">動画</p>
+              <h3>上昇しながら景色を見せる</h3>
+              <p>最初は低い位置で手前の地形を画面に入れます。周囲の安全を確認してから、カメラを正面に向けたまま、ゆっくり上昇。遠くの景色が現れたところで止め、数秒間その画を保ちます。</p>
+              <p class="shot-practice">試す場所　南の氷河</p>
+            </div>
+          </article>
+          <article class="shot-card">
+            <div class="shot-art shot-slide" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="shot-copy">
+              <p class="shot-type">動画</p>
+              <h3>横移動で奥行きを出す</h3>
+              <p>手前に一つ、奥に一つ目印を入れ、高度と向きを保って横へ移動。近い物ほど画面を速く横切ります。撮り始めと終わりは静止し、途中の速度を一定にすると編集しやすくなります。</p>
+              <p class="shot-practice">試す場所　西の東京の夜景</p>
+            </div>
+          </article>
+        </div>
+        <p class="shooting-note">実機で撮影するときは、映像と機体の周囲を確認し、人物や住宅の撮影ではプライバシーにも配慮してください。夜景を撮る前には、夜間飛行のルールを確認してください。</p>
       </div>
     </section>
 
@@ -111,48 +229,6 @@
           <li><strong>その場で静止</strong><p>ホバリングで高さと位置を安定させてから、少し前進して止まる練習をします。</p></li>
           <li><strong>ゆっくり着陸</strong><p>平らな着陸場所の真上で止まり、ゆっくり降ろします。接地後は実機の手順でモーターを停止します。</p></li>
         </ol>
-      </div>
-    </section>
-
-    <section class="section shell" id="simulator" aria-labelledby="sim-title">
-      <p class="eyebrow">操縦練習</p>
-      <h2 id="sim-title">ドローンで街を旅しよう</h2>
-      <p class="section-description">旅先を選び、機体と機首カメラの映像を見ながら飛んでみましょう。街は実在の場所をモチーフにした架空の景色です。実際に飛ばすときは、第三者との距離や飛行場所のルールを確認してください。</p>
-      <div class="sim-panel">
-        <div class="sim-toolbar">
-          <label for="destination">旅先</label>
-          <select id="destination">
-            <option value="0">日本 ・ 桜並木の街</option>
-            <option value="1">地中海 ・ 夕暮れの港町</option>
-            <option value="2">北米 ・ 海辺の街</option>
-          </select>
-          <button id="camera-toggle" class="button" type="button" aria-pressed="false" disabled>機首カメラを拡大</button>
-        </div>
-        <div class="sim-viewport" id="viewport" tabindex="0" aria-label="操縦練習画面" aria-describedby="sim-hint">
-          <div class="sim-hud"><span id="render-mode">操縦練習</span><span>高度 <b id="altitude">0.0</b> m</span></div>
-          <div class="camera-inset" id="camera-inset" hidden><span id="camera-label">機首カメラ</span><i aria-hidden="true"></i></div>
-          <div class="sim-cover" id="sim-cover"><button class="button button-lime" id="start" type="button">練習を始める <span aria-hidden="true">▷</span></button></div>
-        </div>
-        <div class="sim-controls">
-          <div class="key-groups">
-            <fieldset class="key-group">
-              <legend>左スティック</legend>
-              <button data-key="KeyW" type="button"><kbd>W</kbd>上昇</button>
-              <button data-key="KeyS" type="button"><kbd>S</kbd>下降</button>
-              <button data-key="KeyA" type="button"><kbd>A</kbd>左旋回</button>
-              <button data-key="KeyD" type="button"><kbd>D</kbd>右旋回</button>
-            </fieldset>
-            <fieldset class="key-group">
-              <legend>右スティック</legend>
-              <button data-key="ArrowUp" type="button"><kbd>↑</kbd>前進</button>
-              <button data-key="ArrowDown" type="button"><kbd>↓</kbd>後退</button>
-              <button data-key="ArrowLeft" type="button"><kbd>←</kbd>左移動</button>
-              <button data-key="ArrowRight" type="button"><kbd>→</kbd>右移動</button>
-            </fieldset>
-          </div>
-          <button class="button reset" id="reset" type="button" disabled>↺ リセット</button>
-          <p class="sim-hint" id="sim-hint" role="status">「練習を始める」を押し、画面のボタンまたはキーボードで操作してください。旅先を変えると離陸地点に戻ります。</p>
-        </div>
       </div>
     </section>
 

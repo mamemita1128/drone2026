@@ -24,12 +24,28 @@ const reset = document.querySelector("#reset");
 const altitude = document.querySelector("#altitude");
 const hint = document.querySelector("#sim-hint");
 const renderMode = document.querySelector("#render-mode");
-const destination = document.querySelector("#destination");
+const zoneLabel = document.querySelector("#zone-label");
+const heading = document.querySelector("#heading");
+const flightMap = document.querySelector("#flight-map");
+const mapDrone = document.querySelector("#map-drone");
+const capture = document.querySelector("#capture");
+const gimbal = document.querySelector("#gimbal");
+const gimbalAngle = document.querySelector("#gimbal-angle");
+const compassPoints = ["北", "北東", "東", "南東", "南", "南西", "西", "北西"];
+const zoneNames = ["象の草原", "タージ・マハル", "珊瑚礁の海岸", "氷河と雪山", "東京の夜景"];
+worldZones.forEach((zone, index) => {
+  const pin = flightMap.querySelectorAll(".map-pin")[index];
+  const angle = zone.angle * Math.PI / 180;
+  pin.style.left = 50 + Math.sin(angle) * 36 + "%";
+  pin.style.top = 50 - Math.cos(angle) * 36 + "%";
+  pin.style.color = zone.marker;
+});
+let currentZone = -1;
+let savePhoto;
 const cameraToggle = document.querySelector("#camera-toggle");
 const cameraInset = document.querySelector("#camera-inset");
 const cameraLabel = document.querySelector("#camera-label");
-const flightLimit = 13.5;
-const altitudeLimit = 18;
+const altitudeLimit = 31;
 const buttons = [...panel.querySelectorAll("[data-key]")];
 const codes = new Set(buttons.map(button => button.dataset.key));
 const keyboard = new Set();
@@ -46,15 +62,16 @@ let previousRender = 0;
 function create3DView(T) {
   const renderer = new T.WebGLRenderer({ antialias: true });
   const scene = new T.Scene();
-  const camera = new T.PerspectiveCamera(54, 1, 0.1, 180);
-  const onboard = new T.PerspectiveCamera(76, 1, 0.08, 180);
+  const camera = new T.PerspectiveCamera(58, 1, 0.1, 250);
+  const onboard = new T.PerspectiveCamera(71, 1, 0.08, 250);
   const hemisphere = new T.HemisphereLight(0xfffaf0, 0xa49381, 1.65);
   scene.add(hemisphere);
   const sun = new T.DirectionalLight(0xfff9ea, 2.3);
   sun.position.set(-28, 40, 15);
   scene.add(sun);
-  let world;
-  let activeDestination;
+  const world = createFlightWorld(T);
+  scene.add(world.group);
+  scene.fog = new T.Fog(0xffddb0, 58, 138);
 
   function mesh(geometry, color, parent, x, y, z) {
     const object = new T.Mesh(geometry, new T.MeshStandardMaterial({ color }));
@@ -63,14 +80,6 @@ function create3DView(T) {
     return object;
   }
 
-  const boundary = new T.LineLoop(
-    new T.BufferGeometry().setFromPoints([
-      [-1, -1], [1, -1], [1, 1], [-1, 1]
-    ].map(([x, z]) => new T.Vector3(x * flightLimit, 0.032, z * flightLimit))),
-    new T.LineDashedMaterial({ color: 0xfff4c2, dashSize: 0.5, gapSize: 0.4 })
-  );
-  boundary.computeLineDistances();
-  scene.add(boundary);
   mesh(new T.CylinderGeometry(1, 1, 0.035, 48), 0x253e40, scene, 0, 0, 0);
   const ring = mesh(new T.RingGeometry(0.78, 0.85, 48), 0xdff989, scene, 0, 0.026, 0);
   ring.rotation.x = -Math.PI / 2;
@@ -78,6 +87,7 @@ function create3DView(T) {
   mesh(new T.BoxGeometry(0.58, 0.012, 0.12), 0xdff989, scene, 0, 0.027, 0);
 
   const model = new T.Group();
+  const rotors = [];
   scene.add(model);
   mesh(new T.BoxGeometry(0.65, 0.25, 0.92), 0xdae6db, model, 0, 0.3, 0);
   mesh(new T.BoxGeometry(0.42, 0.16, 0.16), 0xc4fd59, model, 0, 0.32, -0.5);
@@ -89,7 +99,7 @@ function create3DView(T) {
       arm.rotation.y = -Math.atan2(z, x);
       mesh(new T.CylinderGeometry(0.13, 0.13, 0.24, 16), 0x273b40, model, x, 0.3, z);
       const rotor = mesh(new T.BoxGeometry(0.69, 0.035, 0.12), 0x162827, model, x, 0.44, z);
-      rotor.rotation.y = Math.sign(x * z) * 0.45;
+      rotors.push(rotor);
     }
   }
 
@@ -114,21 +124,28 @@ function create3DView(T) {
 
   cameraInset.hidden = false;
   cameraToggle.disabled = false;
-  return () => {
-    if (activeDestination !== destination.value) {
-      if (world) {
-        scene.remove(world.group);
-        world.dispose();
+  gimbal.disabled = false;
+  capture.disabled = false;
+  savePhoto = () => {
+    if (!width || !height) return;
+    renderer.setScissorTest(true);
+    draw(onboard, 0, 0, width, height);
+    renderer.domElement.toBlob(blob => {
+      if (!blob) {
+        hint.textContent = "写真を保存できませんでした。";
+        return;
       }
-      activeDestination = destination.value;
-      const theme = destinations[Number(activeDestination)];
-      world = createDestination(T, theme);
-      scene.add(world.group);
-      scene.background = new T.Color(theme.sky);
-      scene.fog = new T.Fog(theme.haze, 45, 139);
-      sun.color.setHex(theme.light);
-    }
-
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "sky-atlas-" + new Date().toISOString().replace(/[:.]/g, "-") + ".png";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      hint.textContent = "機首カメラの写真を保存しました。";
+    }, "image/png");
+    render();
+  };
+  return () => {
     if (width !== viewport.clientWidth || height !== viewport.clientHeight) {
       width = viewport.clientWidth;
       height = viewport.clientHeight;
@@ -137,18 +154,23 @@ function create3DView(T) {
     }
     if (!width || !height) return;
 
-    world.animate(performance.now() / 1000);
+    const time = performance.now() / 1000;
+    world.update(scene, sun, drone, time);
+    rotors.forEach((rotor, i) => {
+      rotor.rotation.y = drone.y > 0 ? time * 38 * (i % 2 ? -1 : 1) : i * 0.8;
+    });
     model.position.set(drone.x, drone.y, drone.z);
     model.rotation.y = drone.yaw;
     shadow.position.set(drone.x, 0.037, drone.z);
     shadow.material.opacity = Math.max(0.08, 0.38 - drone.y * 0.026);
 
-    camera.position.set(drone.x + 2.2, drone.y + 5.1, drone.z + 7.2);
-    camera.lookAt(drone.x, drone.y + 0.5, drone.z - 3.0);
     const sin = Math.sin(drone.yaw);
     const cos = Math.cos(drone.yaw);
+    camera.position.set(drone.x + 1.8 * cos + 7.8 * sin, drone.y + 3.9, drone.z - 1.8 * sin + 7.8 * cos);
+    camera.lookAt(drone.x - 4.3 * sin, drone.y + 0.6, drone.z - 4.3 * cos);
     onboard.position.set(drone.x - 0.58 * sin, drone.y + 0.29, drone.z - 0.58 * cos);
-    onboard.lookAt(drone.x - 12 * sin, drone.y - 1.15, drone.z - 12 * cos);
+    const pitch = Number(gimbal.value) * Math.PI / 180;
+    onboard.lookAt(drone.x - 12 * sin, drone.y + 0.29 + 11.42 * Math.tan(pitch), drone.z - 12 * cos);
 
     const onboardMain = cameraToggle.getAttribute("aria-pressed") === "true";
     renderer.setScissorTest(true);
@@ -176,37 +198,33 @@ function create2DView() {
       canvas.width = Math.round(width * density);
       canvas.height = Math.round(height * density);
     }
-    const scale = Math.min(width, height) / 36;
-    const theme = destinations[Number(destination.value)];
+    const scale = Math.min(width, height) / (worldLimit * 2 + 16);
     ctx.setTransform(density, 0, 0, density, width * density / 2, height * density / 2);
-    ctx.fillStyle = "#" + theme.ground.toString(16);
+    ctx.fillStyle = "#171827";
     ctx.fillRect(-width / 2, -height / 2, width, height);
     ctx.scale(scale, scale);
-    ctx.fillStyle = "#" + theme.park.toString(16);
-    ctx.fillRect(-16, -16, 32, 32);
-    ctx.fillStyle = "#d5c6aa";
-    ctx.fillRect(-2.5, -16, 5, 32);
-    ctx.fillRect(-16, -2.1, 32, 4.2);
-    ctx.lineWidth = 0.13;
-    ctx.strokeStyle = "#fff4c2";
-    ctx.strokeRect(-flightLimit, -flightLimit, 2 * flightLimit, 2 * flightLimit);
-    for (const side of [-1, 1]) {
-      for (let z = -12; z <= 12; z += 6) {
-        ctx.fillStyle = "#" + theme.foliage.toString(16);
-        ctx.beginPath();
-        ctx.arc(side * 15.1, z, 0.88, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.fillStyle = "#253e40";
+    ctx.fillStyle = launchZone.ground;
     ctx.beginPath();
-    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.arc(0, 0, worldLimit, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#dff989";
-    ctx.strokeRect(-0.25, -0.34, 0.5, 0.68);
+    for (const zone of worldZones) {
+      const angle = zone.angle * Math.PI / 180;
+      const x = Math.sin(angle);
+      const z = -Math.cos(angle);
+      ctx.fillStyle = zone.ground;
+      ctx.beginPath();
+      ctx.arc(x * 135, z * 135, 71, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = zone.marker;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x * 18, z * 18);
+      ctx.lineTo(x * 195, z * 195);
+      ctx.stroke();
+    }
     ctx.translate(drone.x, drone.z);
     ctx.rotate(-drone.yaw);
-    const size = 1.5 + drone.y * 0.04;
+    const size = 13 + drone.y * 0.14;
     ctx.scale(size, size);
     ctx.strokeStyle = "#253e40";
     ctx.lineWidth = 0.13;
@@ -242,19 +260,34 @@ function advance(seconds) {
   const turn = axis("KeyA", "KeyD");
   const forward = axis("ArrowUp", "ArrowDown");
   const right = axis("ArrowRight", "ArrowLeft");
-  drone.y = Math.max(0, Math.min(altitudeLimit, drone.y + rise * 3.4 * seconds));
+  drone.y = Math.max(0, Math.min(altitudeLimit, drone.y + rise * 5.4 * seconds));
   if (drone.y > 0) {
     drone.yaw += turn * 1.65 * seconds;
-    const speed = 5 * seconds / Math.max(1, Math.hypot(right, forward));
+    const speed = 12 * seconds / Math.max(1, Math.hypot(right, forward));
     const sin = Math.sin(drone.yaw);
     const cos = Math.cos(drone.yaw);
-    drone.x = Math.max(-flightLimit, Math.min(flightLimit, drone.x + (right * cos - forward * sin) * speed));
-    drone.z = Math.max(-flightLimit, Math.min(flightLimit, drone.z - (right * sin + forward * cos) * speed));
+    drone.x += (right * cos - forward * sin) * speed;
+    drone.z -= (right * sin + forward * cos) * speed;
+    const scale = Math.max(1, Math.hypot(drone.x, drone.z) / worldLimit);
+    drone.x /= scale;
+    drone.z /= scale;
   }
   const airborne = drone.y > 0;
   if (airborne !== wasAirborne) {
     hint.textContent = airborne ? "飛行中。キーやボタンを離すと、その場で静止します。" : "着陸しました。W または「上昇」で再び離陸できます。";
     wasAirborne = airborne;
+  }
+  const direction = ((-drone.yaw * 180 / Math.PI % 360) + 360) % 360;
+  const bearing = String(Math.round(direction) % 360).padStart(3, "0");
+  const headingText = compassPoints[Math.round(direction / 45) % 8] + " " + bearing + "°";
+  if (heading.textContent !== headingText) heading.textContent = headingText;
+  mapDrone.style.left = 50 + drone.x / worldLimit * 40 + "%";
+  mapDrone.style.top = 50 + drone.z / worldLimit * 40 + "%";
+  mapDrone.style.rotate = direction + "deg";
+  const zone = Math.hypot(drone.x, drone.z) < 42 ? -1 : zoneAt(drone.x, drone.z);
+  if (zone !== currentZone) {
+    zoneLabel.textContent = zoneNames[zone] ?? "中央の離陸地点";
+    currentZone = zone;
   }
   const display = drone.y.toFixed(1);
   if (altitude.textContent !== display) altitude.textContent = display;
@@ -312,9 +345,10 @@ start.addEventListener("click", () => {
   }
   render();
   cover.hidden = true;
+  flightMap.hidden = false;
   reset.disabled = false;
   hint.textContent = animateScenery
-    ? "W または「上昇」で離陸しましょう。点線の内側を飛べます。"
+    ? "W または「上昇」で離陸しましょう。地図の方角に合わせて、色つきの灯りをたどれます。"
     : "W または「上昇」で離陸しましょう。機首カメラの表示には WebGL が必要です。";
   if (window.IntersectionObserver) {
     new IntersectionObserver(([entry]) => {
@@ -335,12 +369,6 @@ function resetFlight() {
   advance(0);
 }
 
-destination.addEventListener("change", () => {
-  if (!render) return;
-  resetFlight();
-  hint.textContent = "旅先を変えました。W または「上昇」で離陸できます。";
-});
-
 cameraToggle.addEventListener("click", () => {
   const expand = cameraToggle.getAttribute("aria-pressed") === "false";
   cameraToggle.setAttribute("aria-pressed", String(expand));
@@ -351,14 +379,22 @@ cameraToggle.addEventListener("click", () => {
   render();
 });
 
+capture.addEventListener("click", () => savePhoto?.());
+gimbal.addEventListener("input", () => {
+  gimbalAngle.value = (gimbal.value === "0" ? "0" : "−" + Math.abs(Number(gimbal.value))) + "°";
+  render();
+});
+
 reset.addEventListener("click", () => {
+  gimbal.value = "-5";
+  gimbalAngle.value = "−5°";
   resetFlight();
   hint.textContent = "初期位置に戻りました。W または「上昇」で離陸できます。";
   viewport.focus({ preventScroll: true });
 });
 
 panel.addEventListener("keydown", event => {
-  if (!render || event.target === destination || !codes.has(event.code) || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (!render || event.target === gimbal || !codes.has(event.code) || event.altKey || event.metaKey || event.ctrlKey) return;
   event.preventDefault();
   if (event.repeat) return;
   keyboard.add(event.code);

@@ -7,6 +7,7 @@
   <title>ドローン飛行ガイド | はじめてのドローン</title>
   <link rel="stylesheet" href="style.css">
   <script src="assets/three.min.js" defer></script>
+  <script src="destinations.js" defer></script>
   <script src="flight.js" defer></script>
 </head>
 <body>
@@ -115,11 +116,21 @@
 
     <section class="section shell" id="simulator" aria-labelledby="sim-title">
       <p class="eyebrow">操縦練習</p>
-      <h2 id="sim-title">離陸から着陸まで練習する</h2>
-      <p class="section-description">「練習を始める」を押したら、画面のボタンかキーボードを使って操作します。機体前方の緑の目印を見ながら、少しずつ動かしましょう。機体の向きを変えると、前進する方向も変わります。練習画面では風や慣性を省略しています。</p>
+      <h2 id="sim-title">ドローンで街を旅しよう</h2>
+      <p class="section-description">旅先を選び、機体と機首カメラの映像を見ながら飛んでみましょう。街は実在の場所をモチーフにした架空の景色です。実際に飛ばすときは、第三者との距離や飛行場所のルールを確認してください。</p>
       <div class="sim-panel">
+        <div class="sim-toolbar">
+          <label for="destination">旅先</label>
+          <select id="destination">
+            <option value="0">日本 ・ 桜並木の街</option>
+            <option value="1">地中海 ・ 夕暮れの港町</option>
+            <option value="2">北米 ・ 海辺の街</option>
+          </select>
+          <button id="camera-toggle" class="button" type="button" aria-pressed="false" disabled>機首カメラを拡大</button>
+        </div>
         <div class="sim-viewport" id="viewport" tabindex="0" aria-label="操縦練習画面" aria-describedby="sim-hint">
           <div class="sim-hud"><span id="render-mode">操縦練習</span><span>高度 <b id="altitude">0.0</b> m</span></div>
+          <div class="camera-inset" id="camera-inset" hidden><span id="camera-label">機首カメラ</span><i aria-hidden="true"></i></div>
           <div class="sim-cover" id="sim-cover"><button class="button button-lime" id="start" type="button">練習を始める <span aria-hidden="true">▷</span></button></div>
         </div>
         <div class="sim-controls">
@@ -140,7 +151,7 @@
             </fieldset>
           </div>
           <button class="button reset" id="reset" type="button" disabled>↺ リセット</button>
-          <p class="sim-hint" id="sim-hint" role="status">画面や操作ボタンにフォーカスがあるとき、キーで操作できます。</p>
+          <p class="sim-hint" id="sim-hint" role="status">「練習を始める」を押し、画面のボタンまたはキーボードで操作してください。旅先を変えると離陸地点に戻ります。</p>
         </div>
       </div>
     </section>
